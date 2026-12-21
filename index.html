@@ -22,7 +22,7 @@
     }
     .caption {
       position: fixed;
-      bottom: 34px;
+      bottom: 30px;
       left: 0;
       right: 0;
       text-align: center;
@@ -46,11 +46,11 @@
       pointer-events: auto;
       font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
       font-size: 11px;
-      color: rgba(255, 214, 232, 0.45);
+      color: rgba(255, 214, 232, 0.48);
     }
     .btn {
       background: rgba(255, 214, 232, 0.08);
-      border: 1px solid rgba(255, 214, 232, 0.25);
+      border: 1px solid rgba(255, 214, 232, 0.28);
       color: #ffd6e8;
       border-radius: 999px;
       padding: 3px 10px;
@@ -59,7 +59,7 @@
       cursor: pointer;
     }
     .btn:active {
-      background: rgba(255, 214, 232, 0.2);
+      background: rgba(255, 214, 232, 0.22);
     }
   </style>
 </head>
@@ -84,11 +84,11 @@
     const bgMusic = document.getElementById("bgMusic");
 
     const GOLDEN = Math.PI * (3 - Math.sqrt(5));
-    const CHARS = ".,:-=+*#%@";
+    const CHARS = ".:;+=*#%@";
 
     let W = 0, H = 0, dpr = 1;
     let rotY = 0;
-    let tiltX = 0.22;
+    let tiltX = 0.16;
     let autoRotate = true;
     let dragging = false;
     let lastX = 0, lastY = 0;
@@ -114,9 +114,7 @@
 
     function unlockAudioOnFirstInteraction() {
       const unlock = async () => {
-        if (bgMusic.paused) {
-          await tryAutoplayMusic();
-        }
+        if (bgMusic.paused) await tryAutoplayMusic();
       };
       window.addEventListener("pointerdown", unlock, { once: true, passive: true });
       window.addEventListener("keydown", unlock, { once: true });
@@ -137,35 +135,37 @@
     }
 
     function addPoint(pts, x, y, z, r, g, b, shade) {
-      const dist = Math.hypot(x, (y - 0.05) * 0.9, z);
+      const dist = Math.hypot(x, (y - 0.04) * 0.9, z);
       pts.push({ x, y, z, r, g, b, shade, dist });
     }
 
+    // Tight swirled rose bloom
     function addRose(pts, ox, oy, oz, size, baseR, baseG, baseB) {
-      const petals = 16;
+      const petals = 18;
       for (let k = 0; k < petals; k++) {
         const q = k / (petals - 1);
-        const reach = size * (0.55 + 0.55 * q);
-        const span = 1.25 - 0.42 * q;
-        for (let i = 0; i < 8; i++) {
-          const s = 0.2 + (0.8 * i) / 7;
-          const lean = (8 + 56 * Math.pow(q, 1.1)) * (Math.PI / 180);
-          const curl = 0.35 * q * smoothstep(0.6, 1.0, s);
-          for (let j = 0; j < 7; j++) {
-            const u = -1 + (2 * j) / 6;
-            const edge = 1.0 - 0.22 * Math.pow(Math.abs(u), 2.4);
-            const rad = 0.015 + reach * s * edge * Math.sin(lean) - 0.05 * curl;
+        const reach = size * (0.35 + 0.72 * q);
+        const span = 1.4 - 0.45 * q;
+        for (let i = 0; i < 6; i++) {
+          const s = 0.2 + (0.8 * i) / 5;
+          const lean = (8 + 64 * Math.pow(q, 1.05)) * (Math.PI / 180);
+          const curl = 0.35 * q * smoothstep(0.55, 1.0, s);
+          for (let j = 0; j < 6; j++) {
+            const u = -1 + (2 * j) / 5;
+            const edge = 1.0 - 0.24 * Math.pow(Math.abs(u), 2.3);
+            const rad = 0.01 + reach * s * edge * Math.sin(lean) - 0.04 * curl;
             const h = reach * s * edge * Math.cos(lean) - 0.04 * curl;
-            const a = GOLDEN * k + u * span * 0.65;
+            const a = GOLDEN * k + u * span * 0.72;
             const tip = s * edge;
+            const innerDark = 0.42 + 0.58 * q;
             addPoint(
               pts,
               ox + rad * Math.cos(a),
-              oy + h - 0.04,
+              oy + h - 0.03,
               oz + rad * Math.sin(a),
-              Math.min(255, Math.round(baseR * (0.65 + 0.45 * tip))),
-              Math.min(255, Math.round(baseG * (0.55 + 0.65 * tip))),
-              Math.min(255, Math.round(baseB * (0.60 + 0.55 * tip))),
+              Math.min(255, Math.round(baseR * innerDark * (0.68 + 0.45 * tip))),
+              Math.min(255, Math.round(baseG * innerDark * (0.58 + 0.62 * tip))),
+              Math.min(255, Math.round(baseB * innerDark * (0.62 + 0.55 * tip))),
               0.42 + 0.58 * tip
             );
           }
@@ -173,6 +173,7 @@
       }
     }
 
+    // Star-shaped pink stargazer lily with speckles & orange anthers
     function addLily(pts, ox, oy, oz, size, yaw, pitch) {
       const cy = Math.cos(yaw), sy = Math.sin(yaw);
       const cp = Math.cos(pitch), sp = Math.sin(pitch);
@@ -185,160 +186,193 @@
 
       const petals = 6;
       for (let p = 0; p < petals; p++) {
-        const a0 = (p / petals) * Math.PI * 2 + 0.2;
-        for (let i = 0; i < 10; i++) {
-          const s = i / 9;
-          const width = size * 0.34 * Math.sin(s * Math.PI);
+        const a0 = (p / petals) * Math.PI * 2 + 0.15;
+        for (let i = 0; i < 11; i++) {
+          const s = i / 10;
+          const width = size * 0.36 * Math.sin(Math.pow(s, 0.78) * Math.PI);
           for (let j = 0; j < 7; j++) {
             const u = -1 + (2 * j) / 6;
             const rad = size * s;
-            const cup = size * (0.28 * s - 0.26 * Math.pow(s, 2.2) - 0.06 * u * u);
+            const cup = size * (0.32 * s - 0.34 * Math.pow(s, 2.3) - 0.07 * u * u);
             const lx = rad * Math.cos(a0) - u * width * Math.sin(a0);
             const lz = rad * Math.sin(a0) + u * width * Math.cos(a0);
-            const ly = cup;
-            const [wx, wy, wz] = toWorld(lx, ly, lz);
+            const [wx, wy, wz] = toWorld(lx, cup, lz);
 
-            const edgeMix = Math.abs(u);
-            const speckle = Math.sin(p * 15 + i * 7 + j * 11) > 0.90 && s > 0.2 && s < 0.7;
-            const r = speckle ? 155 : Math.round(235 + 20 * edgeMix);
-            const g = speckle ? 25 : Math.round(92 + 125 * Math.pow(edgeMix, 1.3) + 25 * (1 - s));
-            const b = speckle ? 65 : Math.round(145 + 88 * edgeMix);
-            addPoint(pts, wx, wy, wz, r, g, b, 0.52 + 0.48 * s);
+            const edgeWhite = Math.abs(u) > 0.68 || s > 0.84;
+            const centerGreen = s < 0.22;
+            const speckle = Math.sin(p * 17.3 + i * 9.7 + j * 13.1) > 0.82 && s > 0.2 && s < 0.68 && Math.abs(u) < 0.65;
+
+            let r, g, b;
+            if (centerGreen) {
+              r = 185; g = 212; b = 135;
+            } else if (speckle) {
+              r = 148; g = 28; b = 68;
+            } else if (edgeWhite) {
+              r = 255; g = 228; b = 240;
+            } else {
+              r = Math.round(230 + 25 * s);
+              g = Math.round(78 + 85 * Math.pow(Math.abs(u), 1.2) + 35 * s);
+              b = Math.round(138 + 75 * Math.abs(u) + 30 * s);
+            }
+            addPoint(pts, wx, wy, wz, r, g, b, 0.56 + 0.44 * s);
           }
         }
       }
 
-      for (let s = 0; s < 5; s++) {
-        const a = (s / 5) * Math.PI * 2;
-        const [wx, wy, wz] = toWorld(size * 0.34 * Math.cos(a), size * 0.26, size * 0.34 * Math.sin(a));
-        addPoint(pts, wx, wy, wz, 235, 110, 40, 0.95);
-        const [mx, my, mz] = toWorld(size * 0.18 * Math.cos(a), size * 0.14, size * 0.18 * Math.sin(a));
-        addPoint(pts, mx, my, mz, 195, 225, 145, 0.75);
+      // 6 pale green filaments + bright orange anthers
+      for (let s = 0; s < 6; s++) {
+        const a = (s / 6) * Math.PI * 2 + 0.3;
+        for (let t = 0.2; t <= 1.0; t += 0.25) {
+          const [mx, my, mz] = toWorld(size * 0.34 * t * Math.cos(a), size * 0.28 * t, size * 0.34 * t * Math.sin(a));
+          addPoint(pts, mx, my, mz, 200, 224, 150, 0.78);
+        }
+        const [wx, wy, wz] = toWorld(size * 0.38 * Math.cos(a), size * 0.30, size * 0.38 * Math.sin(a));
+        addPoint(pts, wx, wy, wz, 240, 105, 32, 0.98);
+        addPoint(pts, wx + 0.012, wy, wz, 225, 85, 25, 0.95);
       }
     }
 
+    // Blue butterfly on top of the bouquet
     function addButterfly(pts, ox, oy, oz) {
       for (const side of [-1, 1]) {
-        for (let i = 0; i < 8; i++) {
-          const s = i / 7;
-          for (let j = 0; j < 6; j++) {
-            const v = j / 5;
-            const wingSpan = 0.04 + 0.20 * s;
-            const wingY = (v - 0.38) * (0.20 * Math.sin(s * Math.PI * 0.85) + 0.08);
-            const lx = side * wingSpan * 0.92;
-            const lz = -0.06 * wingSpan;
-            const ly = wingY + Math.abs(lx) * 0.25;
+        for (let i = 0; i < 9; i++) {
+          const s = i / 8;
+          for (let j = 0; j < 7; j++) {
+            const v = j / 6;
+            const span = 0.03 + 0.24 * s;
+            const h = (v - 0.35) * (0.24 * Math.sin(s * Math.PI * 0.85) + 0.08);
+            const lx = side * span * 0.94;
+            const lz = -0.05 * span;
+            const ly = h + Math.abs(lx) * 0.22;
+            const edgeDark = s > 0.86 || v > 0.88;
             addPoint(
               pts,
               ox + lx,
               oy + ly,
               oz + lz,
-              Math.round(45 + 70 * s),
-              Math.round(155 + 85 * (1 - v * 0.4)),
-              Math.round(235 + 20 * s),
+              edgeDark ? 45 : Math.round(62 + 90 * (1 - s * 0.3)),
+              edgeDark ? 95 : Math.round(175 + 70 * (1 - v * 0.35)),
+              edgeDark ? 155 : 250,
               0.78 + 0.22 * s
             );
           }
         }
       }
-      for (let i = 0; i < 5; i++) {
-        addPoint(pts, ox, oy - 0.06 + i * 0.032, oz, 190, 230, 255, 0.95);
+      for (let i = 0; i < 6; i++) {
+        addPoint(pts, ox, oy - 0.08 + i * 0.032, oz + 0.01, 175, 220, 245, 0.95);
       }
     }
 
     function buildBouquet() {
       const pts = [];
+      const waistY = -0.45;
 
-      const rows = 44;
-      const cols = 64;
+      // 1. Dense pleated pink wrapping paper cone + flared V-collar + bottom skirt
+      const rows = 54;
+      const cols = 78;
       for (let i = 0; i < rows; i++) {
         const s = i / (rows - 1);
-        const waistY = -0.44;
-        const y = -0.78 + s * 1.18;
+        const y = -0.82 + s * 1.24;
 
         let baseR;
         if (y < waistY) {
-          const b = (waistY - y) / 0.34;
-          baseR = 0.09 + 0.21 * Math.pow(b, 0.85);
+          const b = (waistY - y) / 0.37;
+          baseR = 0.09 + 0.23 * Math.pow(b, 0.82);
         } else {
-          const t = (y - waistY) / 0.84;
-          baseR = 0.09 + 0.72 * Math.pow(t, 0.95);
+          const t = (y - waistY) / 0.87;
+          baseR = 0.09 + 0.78 * Math.pow(t, 0.92);
         }
 
         for (let j = 0; j < cols; j++) {
           const a = (j / cols) * Math.PI * 2;
-          const fold = Math.sin(a * 9 + s * 2.2) * 0.045 * smoothstep(0.25, 1.0, s);
-          const waveRim = y > waistY ? 0.07 * Math.sin(a * 3 + 0.8) * Math.pow((y - waistY) / 0.84, 1.5) : 0;
-          const r = baseR + fold + waveRim;
+          const fold = Math.sin(a * 11 + s * 2.0) * 0.042 * smoothstep(0.22, 1.0, s);
+          const sideFlare = y > waistY ? 0.14 * Math.pow(Math.abs(Math.sin(a)), 1.6) * Math.pow((y - waistY) / 0.87, 1.2) : 0;
+          const r = baseR + fold + sideFlare;
 
           const x = r * Math.sin(a);
-          const z = r * Math.cos(a);
+          const z = r * Math.cos(a) * (y > waistY ? 0.82 : 1.0);
 
-          const tone = Math.max(0, Math.min(1, 0.55 + 0.25 * Math.sin(a * 9) + 0.25 * smoothstep(0.35, 1.0, s)));
-          const rimMix = smoothstep(0.86, 1.0, s);
-          const cr = Math.round((125 + 85 * tone) * (1 - rimMix) + 255 * rimMix);
-          const cg = Math.round((78 + 75 * tone) * (1 - rimMix) + 220 * rimMix);
-          const cb = Math.round((102 + 88 * tone) * (1 - rimMix) + 232 * rimMix);
+          const tone = Math.max(0, Math.min(1, 0.56 + 0.22 * Math.sin(a * 11) + 0.24 * smoothstep(0.35, 1.0, s)));
+          const rimMix = smoothstep(0.88, 1.0, s);
+          const cr = Math.round((132 + 88 * tone) * (1 - rimMix) + 255 * rimMix);
+          const cg = Math.round((82 + 76 * tone) * (1 - rimMix) + 225 * rimMix);
+          const cb = Math.round((106 + 86 * tone) * (1 - rimMix) + 236 * rimMix);
 
-          addPoint(pts, x, y + waveRim * 0.5, z, cr, cg, cb, 0.36 + 0.52 * tone);
+          addPoint(pts, x, y + sideFlare * 0.35, z, cr, cg, cb, 0.38 + 0.52 * tone);
         }
       }
 
-      const waistY = -0.44;
-      for (let j = 0; j < 34; j++) {
-        const a = (j / 34) * Math.PI * 2;
-        const r = 0.115;
-        addPoint(pts, r * Math.sin(a), waistY, r * Math.cos(a), 240, 232, 238, 0.92);
-        addPoint(pts, r * Math.sin(a), waistY + 0.035, r * Math.cos(a), 232, 224, 232, 0.88);
+      // 2. Full white/silver satin ribbon & bow
+      for (let row = 0; row < 3; row++) {
+        for (let j = 0; j < 40; j++) {
+          const a = (j / 40) * Math.PI * 2;
+          const r = 0.115;
+          addPoint(pts, r * Math.sin(a), waistY + row * 0.024, r * Math.cos(a), 240, 232, 238, 0.94);
+        }
       }
       for (const side of [-1, 1]) {
-        for (let i = 0; i < 16; i++) {
-          const t = (i / 15) * Math.PI;
-          const lx = side * (0.04 + 0.16 * Math.sin(t));
-          const ly = waistY + 0.06 * Math.sin(t * 2) + 0.02;
-          const lz = 0.13 + 0.04 * Math.sin(t);
-          addPoint(pts, lx, ly, lz, 245, 238, 244, 0.96);
-          addPoint(pts, lx, ly + 0.03, lz, 235, 224, 234, 0.92);
+        // Thick double bow loops
+        for (let i = 0; i < 18; i++) {
+          const t = (i / 17) * Math.PI;
+          const lx = side * (0.03 + 0.19 * Math.sin(t));
+          const ly = waistY + 0.07 * Math.sin(t * 2) + 0.03;
+          const lz = 0.13 + 0.045 * Math.sin(t);
+          addPoint(pts, lx, ly, lz, 248, 240, 246, 0.98);
+          addPoint(pts, lx, ly + 0.025, lz, 236, 224, 234, 0.94);
+          addPoint(pts, lx, ly - 0.022, lz, 226, 214, 226, 0.88);
         }
-        for (let i = 0; i < 10; i++) {
-          const f = i / 9;
-          addPoint(pts, side * (0.04 + 0.09 * f), waistY - 0.02 - 0.24 * f, 0.14 + 0.03 * f, 236, 226, 236, 0.90);
+        // Ribbon tails
+        for (let i = 0; i < 12; i++) {
+          const f = i / 11;
+          const tx = side * (0.04 + 0.12 * f);
+          const ty = waistY - 0.01 - 0.25 * f;
+          const tz = 0.145 + 0.035 * f;
+          addPoint(pts, tx, ty, tz, 242, 234, 242, 0.94);
+          addPoint(pts, tx + side * 0.02, ty, tz, 230, 220, 230, 0.88);
         }
       }
 
-      for (let k = 0; k < 18; k++) {
-        const a = (k / 18) * Math.PI * 2 + 0.1;
-        const rad = 0.36 + (k % 3) * 0.14;
+      // 3. Dark green leaves tucked around the rim
+      for (let k = 0; k < 22; k++) {
+        const a = (k / 22) * Math.PI * 2;
+        const rad = 0.34 + (k % 3) * 0.15;
         for (let i = 0; i < 5; i++) {
           const s = i / 4;
           addPoint(
             pts,
-            (rad + 0.16 * s) * Math.cos(a),
-            0.30 + 0.14 * Math.sin(s * Math.PI) + (k % 2) * 0.06,
-            (rad + 0.16 * s) * Math.sin(a),
-            55, 118, 62, 0.55 + 0.3 * s
+            (rad + 0.18 * s) * Math.cos(a),
+            0.28 + 0.16 * Math.sin(s * Math.PI) + (k % 2) * 0.08,
+            (rad + 0.18 * s) * Math.sin(a) * 0.86,
+            42, 108, 52, 0.52 + 0.32 * s
           );
         }
       }
 
-      addRose(pts,  0.00, 0.44,  0.02, 0.28, 205, 115, 128);
-      addRose(pts, -0.28, 0.40,  0.14, 0.24, 215, 125, 138);
-      addRose(pts,  0.29, 0.42,  0.10, 0.24, 200, 108, 122);
-      addRose(pts, -0.18, 0.46, -0.22, 0.25, 222, 135, 145);
-      addRose(pts,  0.20, 0.46, -0.20, 0.25, 195, 102, 118);
+      // 4. Packed rose cluster filling the interior
+      addRose(pts,  0.00, 0.44,  0.00, 0.28, 200, 112, 126);
+      addRose(pts, -0.26, 0.42,  0.08, 0.25, 212, 122, 136);
+      addRose(pts,  0.26, 0.42,  0.08, 0.25, 198, 108, 122);
+      addRose(pts, -0.18, 0.50, -0.18, 0.24, 220, 132, 142);
+      addRose(pts,  0.18, 0.50, -0.18, 0.24, 195, 104, 118);
+      addRose(pts, -0.38, 0.38, -0.04, 0.22, 185, 98, 114);
+      addRose(pts,  0.38, 0.38, -0.04, 0.22, 208, 116, 130);
+      addRose(pts,  0.00, 0.50, -0.28, 0.23, 215, 125, 138);
 
-      addLily(pts, -0.34, 0.34,  0.34, 0.30, -0.6, 0.95);
-      addLily(pts,  0.34, 0.36,  0.32, 0.30,  0.6, 0.95);
-      addLily(pts,  0.02, 0.28,  0.46, 0.26,  0.0, 1.15);
-      addLily(pts,  0.00, 0.44, -0.38, 0.27, Math.PI, 0.95);
+      // 5. Three big front-facing stargazer lilies + one back lily
+      addLily(pts, -0.34, 0.30,  0.30, 0.33, -0.55, 1.02);
+      addLily(pts,  0.34, 0.32,  0.28, 0.33,  0.55, 1.02);
+      addLily(pts,  0.02, 0.22,  0.42, 0.30,  0.00, 1.18);
+      addLily(pts,  0.00, 0.42, -0.34, 0.28, Math.PI, 1.0);
 
-      addButterfly(pts, 0.02, 0.68, 0.16);
+      // 6. Bright blue butterfly on top
+      addButterfly(pts, 0.01, 0.72, 0.12);
 
+      // Dot-to-bouquet reveal order
       let maxDist = 0;
       for (const p of pts) if (p.dist > maxDist) maxDist = p.dist;
       for (const p of pts) {
-        const noise = (Math.sin(p.x * 41.3 + p.y * 27.1 + p.z * 53.7) * 0.5 + 0.5) * 0.16;
-        p.order = Math.min(1, (p.dist / (maxDist || 1)) * 0.84 + noise);
+        const noise = (Math.sin(p.x * 41.3 + p.y * 27.1 + p.z * 53.7) * 0.5 + 0.5) * 0.15;
+        p.order = Math.min(1, (p.dist / (maxDist || 1)) * 0.85 + noise);
       }
 
       return pts;
@@ -354,22 +388,22 @@
       const easeOut = 1 - Math.pow(1 - progress, 2.2);
 
       if (autoRotate && !dragging) {
-        rotY += 0.009;
+        rotY += 0.0085;
       }
 
       const cosY = Math.cos(rotY), sinY = Math.sin(rotY);
       const cosX = Math.cos(tiltX), sinX = Math.sin(tiltX);
 
-      const scale = Math.min(W, H) * 0.44;
+      const scale = Math.min(W, H) * 0.45;
       const cx = W / 2;
       const cy = H * 0.48;
-      const fontSize = Math.max(7, Math.min(11, Math.round(Math.min(W, H) / 48)));
+      const fontSize = Math.max(6, Math.min(9, Math.round(Math.min(W, H) / 56)));
 
-      if (progress < 0.18) {
-        const dotAlpha = 1 - progress / 0.18;
-        ctx.fillStyle = `rgba(255, 200, 225, ${dotAlpha})`;
+      if (progress < 0.16) {
+        const dotAlpha = 1 - progress / 0.16;
+        ctx.fillStyle = `rgba(255, 210, 232, ${dotAlpha})`;
         ctx.beginPath();
-        ctx.arc(cx, cy, 4 + progress * 18, 0, Math.PI * 2);
+        ctx.arc(cx, cy, 4 + progress * 16, 0, Math.PI * 2);
         ctx.fill();
       }
 
@@ -378,7 +412,7 @@
         const p = points[i];
         if (p.order > easeOut) continue;
 
-        const localT = smoothstep(p.order, Math.min(1, p.order + 0.16), easeOut + 0.04);
+        const localT = smoothstep(p.order, Math.min(1, p.order + 0.15), easeOut + 0.04);
         const px = p.x * localT;
         const py = p.y * localT;
         const pz = p.z * localT;
@@ -390,21 +424,23 @@
         const z2 = py * sinX + z1 * cosX;
 
         const perspective = 3.1 / (3.1 - z2);
-        const sx = cx + x1 * scale * perspective;
-        const sy = cy - y2 * scale * perspective;
-
-        projected.push({ sx, sy, z: z2, p });
+        projected.push({
+          sx: cx + x1 * scale * perspective,
+          sy: cy - y2 * scale * perspective,
+          z: z2,
+          p
+        });
       }
 
       projected.sort((a, b) => a.z - b.z);
 
-      ctx.font = `600 ${fontSize}px ui-monospace, SFMono-Regular, Menlo, monospace`;
+      ctx.font = `700 ${fontSize}px ui-monospace, SFMono-Regular, Menlo, monospace`;
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
 
       for (let i = 0; i < projected.length; i++) {
         const { sx, sy, z, p } = projected[i];
-        const depthLight = Math.max(0.32, Math.min(1.18, (z + 1.35) * 0.46));
+        const depthLight = Math.max(0.36, Math.min(1.22, (z + 1.38) * 0.48));
         const lum = Math.max(0, Math.min(1, p.shade * depthLight));
         const charIdx = Math.min(CHARS.length - 1, Math.floor(lum * CHARS.length));
 
