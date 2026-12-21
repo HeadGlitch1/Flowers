@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>for my pretty baby🥹❤️</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: #000;
+      overflow: hidden;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      color: #ffd6e8;
+      touch-action: none;
+    }
+    canvas {
+      display: block;
+      width: 100vw;
+      height: 100vh;
+    }
+    .caption {
+      position: fixed;
+      bottom: 34px;
+      left: 0;
+      right: 0;
+      text-align: center;
+      pointer-events: none;
+      padding: 0 20px;
+    }
+    .message {
+      font-size: clamp(18px, 5vw, 24px);
+      font-weight: 500;
+      letter-spacing: 0.02em;
+      color: #ffe3ef;
+      text-shadow: 0 0 18px rgba(255, 110, 170, 0.45), 0 2px 10px rgba(0, 0, 0, 0.95);
+    }
+    .controls {
+      margin-top: 8px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      pointer-events: auto;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 11px;
+      color: rgba(255, 214, 232, 0.45);
+    }
+    .btn {
+      background: rgba(255, 214, 232, 0.08);
+      border: 1px solid rgba(255, 214, 232, 0.25);
+      color: #ffd6e8;
+      border-radius: 999px;
+      padding: 3px 10px;
+      font-family: inherit;
+      font-size: 11px;
+      cursor: pointer;
+    }
+    .btn:active {
+      background: rgba(255, 214, 232, 0.2);
+    }
+  </style>
+</head>
+<body>
+  <canvas id="scene"></canvas>
+  <audio id="bgMusic" src="./song.mp3" preload="auto" loop playsinline></audio>
+
+  <div class="caption">
+    <div class="message">for my pretty baby🥹❤️</div>
+    <div class="controls">
+      <span>drag to spin • tap to pause</span>
+      <button class="btn" id="audioBtn" type="button">sound: off</button>
+      <button class="btn" id="replayBtn" type="button">replay</button>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById("scene");
+    const ctx = canvas.getContext("2d");
+    const replayBtn = document.getElementById("replayBtn");
+    const audioBtn = document.getElementById("audioBtn");
+    const bgMusic = document.getElementById("bgMusic");
+
+    const GOLDEN = Math.PI * (3 - Math.sqrt(5));
+    const CHARS = ".,:-=+*#%@";
+
+    let W = 0, H = 0, dpr = 1;
+    let rotY = 0;
+    let tiltX = 0.22;
+    let autoRotate = true;
+    let dragging = false;
+    let lastX = 0, lastY = 0;
+    let moved = false;
+
+    let animStart = performance.now();
+    const REVEAL_MS = 3200;
+
+    function syncAudioLabel() {
+      audioBtn.textContent = bgMusic.paused ? "sound: off" : "sound: on";
+    }
+
+    async function tryAutoplayMusic() {
+      try {
+        await bgMusic.play();
+        syncAudioLabel();
+        return true;
+      } catch {
+        syncAudioLabel();
+        return false;
+      }
+    }
+
+    function unlockAudioOnFirstInteraction() {
+      const unlock = async () => {
+        if (bgMusic.paused) {
+          await tryAutoplayMusic();
+        }
+      };
+      window.addEventListener("pointerdown", unlock, { once: true, passive: true });
+      window.addEventListener("keydown", unlock, { once: true });
+    }
+
+    function resize() {
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      W = window.innerWidth;
+      H = window.innerHeight;
+      canvas.width = W * dpr;
+      canvas.height = H * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    function smoothstep(edge0, edge1, x) {
+      const t = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0)));
+      return t * t * (3 - 2 * t);
+    }
+
+    function addPoint(pts, x, y, z, r, g, b, shade) {
+      const dist = Math.hypot(x, (y - 0.05) * 0.9, z);
+      pts.push({ x, y, z, r, g, b, shade, dist });
+    }
+
+    function addRose(pts, ox, oy, oz, size, baseR, baseG, baseB) {
+      const petals = 16;
+      for (let k = 0; k < petals; k++) {
+        const q = k / (petals - 1);
+        const reach = size * (0.55 + 0.55 * q);
+        const span = 1.25 - 0.42 * q;
+        for (let i = 0; i < 8; i++) {
+          const s = 0.2 + (0.8 * i) / 7;
+          const lean = (8 + 56 * Math.pow(q, 1.1)) * (Math.PI / 180);
+          const curl = 0.35 * q * smoothstep(0.6, 1.0, s);
+          for (let j = 0; j < 7; j++) {
+            const u = -1 + (2 * j) / 6;
+            const edge = 1.0 - 0.22 * Math.pow(Math.abs(u), 2.4);
+            const rad = 0.015 + reach * s * edge * Math.sin(lean) - 0.05 * curl;
+            const h = reach * s * edge * Math.cos(lean) - 0.04 * curl;
+            const a = GOLDEN * k + u * span * 0.65;
+            const tip = s * edge;
+            addPoint(
+              pts,
+              ox + rad * Math.cos(a),
+              oy + h - 0.04,
+              oz + rad * Math.sin(a),
+              Math.min(255, Math.round(baseR * (0.65 + 0.45 * tip))),
+              Math.min(255, Math.round(baseG * (0.55 + 0.65 * tip))),
+              Math.min(255, Math.round(baseB * (0.60 + 0.55 * tip))),
+              0.42 + 0.58 * tip
+            );
+          }
+        }
+      }
+    }
+
+    function addLily(pts, ox, oy, oz, size, yaw, pitch) {
+      const cy = Math.cos(yaw), sy = Math.sin(yaw);
+      const cp = Math.cos(pitch), sp = Math.sin(pitch);
+
+      function toWorld(lx, ly, lz) {
+        const y1 = ly * cp - lz * sp;
+        const z1 = ly * sp + lz * cp;
+        return [ox + lx * cy - z1 * sy, oy + y1, oz + lx * sy + z1 * cy];
+      }
+
+      const petals = 6;
+      for (let p = 0; p < petals; p++) {
+        const a0 = (p / petals) * Math.PI * 2 + 0.2;
+        for (let i = 0; i < 10; i++) {
+          const s = i / 9;
+          const width = size * 0.34 * Math.sin(s * Math.PI);
+          for (let j = 0; j < 7; j++) {
+            const u = -1 + (2 * j) / 6;
+            const rad = size * s;
+            const cup = size * (0.28 * s - 0.26 * Math.pow(s, 2.2) - 0.06 * u * u);
+            const lx = rad * Math.cos(a0) - u * width * Math.sin(a0);
+            const lz = rad * Math.sin(a0) + u * width * Math.cos(a0);
+            const ly = cup;
+            const [wx, wy, wz] = toWorld(lx, ly, lz);
+
+            const edgeMix = Math.abs(u);
+            const speckle = Math.sin(p * 15 + i * 7 + j * 11) > 0.90 && s > 0.2 && s < 0.7;
+            const r = speckle ? 155 : Math.round(235 + 20 * edgeMix);
+            const g = speckle ? 25 : Math.round(92 + 125 * Math.pow(edgeMix, 1.3) + 25 * (1 - s));
+            const b = speckle ? 65 : Math.round(145 + 88 * edgeMix);
+            addPoint(pts, wx, wy, wz, r, g, b, 0.52 + 0.48 * s);
+          }
+        }
+      }
+
+      for (let s = 0; s < 5; s++) {
+        const a = (s / 5) * Math.PI * 2;
+        const [wx, wy, wz] = toWorld(size * 0.34 * Math.cos(a), size * 0.26, size * 0.34 * Math.sin(a));
+        addPoint(pts, wx, wy, wz, 235, 110, 40, 0.95);
+        const [mx, my, mz] = toWorld(size * 0.18 * Math.cos(a), size * 0.14, size * 0.18 * Math.sin(a));
+        addPoint(pts, mx, my, mz, 195, 225, 145, 0.75);
+      }
+    }
+
+    function addButterfly(pts, ox, oy, oz) {
+      for (const side of [-1, 1]) {
+        for (let i = 0; i < 8; i++) {
+          const s = i / 7;
+          for (let j = 0; j < 6; j++) {
+            const v = j / 5;
+            const wingSpan = 0.04 + 0.20 * s;
+            const wingY = (v - 0.38) * (0.20 * Math.sin(s * Math.PI * 0.85) + 0.08);
+            const lx = side * wingSpan * 0.92;
+            const lz = -0.06 * wingSpan;
+            const ly = wingY + Math.abs(lx) * 0.25;
+            addPoint(
+              pts,
+              ox + lx,
+              oy + ly,
+              oz + lz,
+              Math.round(45 + 70 * s),
+              Math.round(155 + 85 * (1 - v * 0.4)),
+              Math.round(235 + 20 * s),
+              0.78 + 0.22 * s
+            );
+          }
+        }
+      }
+      for (let i = 0; i < 5; i++) {
+        addPoint(pts, ox, oy - 0.06 + i * 0.032, oz, 190, 230, 255, 0.95);
+      }
+    }
+
+    function buildBouquet() {
+      const pts = [];
+
+      const rows = 44;
+      const cols = 64;
+      for (let i = 0; i < rows; i++) {
+        const s = i / (rows - 1);
+        const waistY = -0.44;
+        const y = -0.78 + s * 1.18;
+
+        let baseR;
+        if (y < waistY) {
+          const b = (waistY - y) / 0.34;
+          baseR = 0.09 + 0.21 * Math.pow(b, 0.85);
+        } else {
+          const t = (y - waistY) / 0.84;
+          baseR = 0.09 + 0.72 * Math.pow(t, 0.95);
+        }
+
+        for (let j = 0; j < cols; j++) {
+          const a = (j / cols) * Math.PI * 2;
+          const fold = Math.sin(a * 9 + s * 2.2) * 0.045 * smoothstep(0.25, 1.0, s);
+          const waveRim = y > waistY ? 0.07 * Math.sin(a * 3 + 0.8) * Math.pow((y - waistY) / 0.84, 1.5) : 0;
+          const r = baseR + fold + waveRim;
+
+          const x = r * Math.sin(a);
+          const z = r * Math.cos(a);
+
+          const tone = Math.max(0, Math.min(1, 0.55 + 0.25 * Math.sin(a * 9) + 0.25 * smoothstep(0.35, 1.0, s)));
+          const rimMix = smoothstep(0.86, 1.0, s);
+          const cr = Math.round((125 + 85 * tone) * (1 - rimMix) + 255 * rimMix);
+          const cg = Math.round((78 + 75 * tone) * (1 - rimMix) + 220 * rimMix);
+          const cb = Math.round((102 + 88 * tone) * (1 - rimMix) + 232 * rimMix);
+
+          addPoint(pts, x, y + waveRim * 0.5, z, cr, cg, cb, 0.36 + 0.52 * tone);
+        }
+      }
+
+      const waistY = -0.44;
+      for (let j = 0; j < 34; j++) {
+        const a = (j / 34) * Math.PI * 2;
+        const r = 0.115;
+        addPoint(pts, r * Math.sin(a), waistY, r * Math.cos(a), 240, 232, 238, 0.92);
+        addPoint(pts, r * Math.sin(a), waistY + 0.035, r * Math.cos(a), 232, 224, 232, 0.88);
+      }
+      for (const side of [-1, 1]) {
+        for (let i = 0; i < 16; i++) {
+          const t = (i / 15) * Math.PI;
+          const lx = side * (0.04 + 0.16 * Math.sin(t));
+          const ly = waistY + 0.06 * Math.sin(t * 2) + 0.02;
+          const lz = 0.13 + 0.04 * Math.sin(t);
+          addPoint(pts, lx, ly, lz, 245, 238, 244, 0.96);
+          addPoint(pts, lx, ly + 0.03, lz, 235, 224, 234, 0.92);
+        }
+        for (let i = 0; i < 10; i++) {
+          const f = i / 9;
+          addPoint(pts, side * (0.04 + 0.09 * f), waistY - 0.02 - 0.24 * f, 0.14 + 0.03 * f, 236, 226, 236, 0.90);
+        }
+      }
+
+      for (let k = 0; k < 18; k++) {
+        const a = (k / 18) * Math.PI * 2 + 0.1;
+        const rad = 0.36 + (k % 3) * 0.14;
+        for (let i = 0; i < 5; i++) {
+          const s = i / 4;
+          addPoint(
+            pts,
+            (rad + 0.16 * s) * Math.cos(a),
+            0.30 + 0.14 * Math.sin(s * Math.PI) + (k % 2) * 0.06,
+            (rad + 0.16 * s) * Math.sin(a),
+            55, 118, 62, 0.55 + 0.3 * s
+          );
+        }
+      }
+
+      addRose(pts,  0.00, 0.44,  0.02, 0.28, 205, 115, 128);
+      addRose(pts, -0.28, 0.40,  0.14, 0.24, 215, 125, 138);
+      addRose(pts,  0.29, 0.42,  0.10, 0.24, 200, 108, 122);
+      addRose(pts, -0.18, 0.46, -0.22, 0.25, 222, 135, 145);
+      addRose(pts,  0.20, 0.46, -0.20, 0.25, 195, 102, 118);
+
+      addLily(pts, -0.34, 0.34,  0.34, 0.30, -0.6, 0.95);
+      addLily(pts,  0.34, 0.36,  0.32, 0.30,  0.6, 0.95);
+      addLily(pts,  0.02, 0.28,  0.46, 0.26,  0.0, 1.15);
+      addLily(pts,  0.00, 0.44, -0.38, 0.27, Math.PI, 0.95);
+
+      addButterfly(pts, 0.02, 0.68, 0.16);
+
+      let maxDist = 0;
+      for (const p of pts) if (p.dist > maxDist) maxDist = p.dist;
+      for (const p of pts) {
+        const noise = (Math.sin(p.x * 41.3 + p.y * 27.1 + p.z * 53.7) * 0.5 + 0.5) * 0.16;
+        p.order = Math.min(1, (p.dist / (maxDist || 1)) * 0.84 + noise);
+      }
+
+      return pts;
+    }
+
+    const points = buildBouquet();
+
+    function render(now) {
+      ctx.fillStyle = "#000";
+      ctx.fillRect(0, 0, W, H);
+
+      const progress = Math.min(1, (now - animStart) / REVEAL_MS);
+      const easeOut = 1 - Math.pow(1 - progress, 2.2);
+
+      if (autoRotate && !dragging) {
+        rotY += 0.009;
+      }
+
+      const cosY = Math.cos(rotY), sinY = Math.sin(rotY);
+      const cosX = Math.cos(tiltX), sinX = Math.sin(tiltX);
+
+      const scale = Math.min(W, H) * 0.44;
+      const cx = W / 2;
+      const cy = H * 0.48;
+      const fontSize = Math.max(7, Math.min(11, Math.round(Math.min(W, H) / 48)));
+
+      if (progress < 0.18) {
+        const dotAlpha = 1 - progress / 0.18;
+        ctx.fillStyle = `rgba(255, 200, 225, ${dotAlpha})`;
+        ctx.beginPath();
+        ctx.arc(cx, cy, 4 + progress * 18, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      const projected = [];
+      for (let i = 0; i < points.length; i++) {
+        const p = points[i];
+        if (p.order > easeOut) continue;
+
+        const localT = smoothstep(p.order, Math.min(1, p.order + 0.16), easeOut + 0.04);
+        const px = p.x * localT;
+        const py = p.y * localT;
+        const pz = p.z * localT;
+
+        const x1 = px * cosY - pz * sinY;
+        const z1 = px * sinY + pz * cosY;
+
+        const y2 = py * cosX - z1 * sinX;
+        const z2 = py * sinX + z1 * cosX;
+
+        const perspective = 3.1 / (3.1 - z2);
+        const sx = cx + x1 * scale * perspective;
+        const sy = cy - y2 * scale * perspective;
+
+        projected.push({ sx, sy, z: z2, p });
+      }
+
+      projected.sort((a, b) => a.z - b.z);
+
+      ctx.font = `600 ${fontSize}px ui-monospace, SFMono-Regular, Menlo, monospace`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+
+      for (let i = 0; i < projected.length; i++) {
+        const { sx, sy, z, p } = projected[i];
+        const depthLight = Math.max(0.32, Math.min(1.18, (z + 1.35) * 0.46));
+        const lum = Math.max(0, Math.min(1, p.shade * depthLight));
+        const charIdx = Math.min(CHARS.length - 1, Math.floor(lum * CHARS.length));
+
+        const r = Math.min(255, Math.round(p.r * depthLight));
+        const g = Math.min(255, Math.round(p.g * depthLight));
+        const b = Math.min(255, Math.round(p.b * depthLight));
+
+        ctx.fillStyle = `rgb(${r},${g},${b})`;
+        ctx.fillText(CHARS[charIdx], sx, sy);
+      }
+
+      requestAnimationFrame(render);
+    }
+
+    audioBtn.addEventListener("click", async (e) => {
+      e.stopPropagation();
+      if (bgMusic.paused) {
+        await tryAutoplayMusic();
+      } else {
+        bgMusic.pause();
+        syncAudioLabel();
+      }
+    });
+
+    bgMusic.addEventListener("play", syncAudioLabel);
+    bgMusic.addEventListener("pause", syncAudioLabel);
+
+    replayBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      animStart = performance.now();
+    });
+
+    canvas.addEventListener("pointerdown", (e) => {
+      dragging = true;
+      moved = false;
+      lastX = e.clientX;
+      lastY = e.clientY;
+    });
+
+    canvas.addEventListener("pointermove", (e) => {
+      if (!dragging) return;
+      const dx = e.clientX - lastX;
+      const dy = e.clientY - lastY;
+      if (Math.abs(dx) > 2 || Math.abs(dy) > 2) moved = true;
+      rotY += dx * 0.01;
+      tiltX = Math.max(-0.6, Math.min(1.1, tiltX + dy * 0.008));
+      lastX = e.clientX;
+      lastY = e.clientY;
+    });
+
+    window.addEventListener("pointerup", () => {
+      if (dragging && !moved) autoRotate = !autoRotate;
+      dragging = false;
+    });
+
+    window.addEventListener("resize", resize);
+    resize();
+    unlockAudioOnFirstInteraction();
+    tryAutoplayMusic();
+    requestAnimationFrame(render);
+  </script>
+</body>
+</html>
